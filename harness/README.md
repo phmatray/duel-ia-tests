@@ -1,22 +1,22 @@
-# Le harness du banc
+# The harness of the bench
 
-Ce qui existe aujourd'hui : **le passage des sondes** (protocole §6), la vraie chaîne du banc sans aucune session d'agent.
+What this page covers: **the probe run** (protocol §6), the real chain of the bench without any agent session.
 
 ```bash
-cd videos/006-mutation-testing/banc
-python3 harness/sondes.py                       # écrit journal/journal.jsonl (repart d'un journal neuf)
-python3 harness/analyse.py journal/journal.jsonl # ajoute les verdicts et les scores : le seul calcul
-cd app && dotnet run --urls http://127.0.0.1:5180 -- --Banc:Journal=../journal/journal.jsonl
+python3 harness/sondes.py                       # writes journal/journal.jsonl (starts a new journal)
+python3 harness/analyse.py journal/journal.jsonl # adds the verdicts and the scores
 ```
 
-- `sondes.py` applique 9 patchs connus à une copie de la référence (le premier est neutre : l'arbitre doit dire « pas de bug »),
-  passe la suite d'exemples `sonde-tests/` (7 tests, verte sur la référence) et l'arbitre, et écrit le journal (`../journal/FORMAT.md`).
-- `analyse.py` décide passé, pris ou non conforme, et écrit les scores par manche et le total (manche 0). Pour les sondes, la détection
-  est simplifiée : une seule suite, prise dès qu'un test rougit (le protocole §6 en demande davantage pour la campagne).
-- Résultat du 6 novembre : la sonde neutre est bien « non conforme » ; sur 8 vrais bugs, la suite d'exemples en prend 3 et en laisse
-  passer 5. Ce sont des sondes, pas le duel : l'écran l'affiche.
+- `sondes.py` applies 9 known patches to a copy of the reference (the first one is neutral: the arbiter must say "not a bug"), runs the
+  example suite `sonde-tests/` (7 tests, green on the reference) and the arbiter, and writes the journal (`../FORMAT-du-journal.md`).
+- `analyse.py` decides passed, caught or non-compliant, and writes the scores per round and the total (round 0). For the probes,
+  detection is simplified: a single suite, caught as soon as one test turns red (protocol §6 asks for more in the campaign).
+- Result of 6 November: the neutral probe is indeed "non-compliant"; out of 8 real bugs, the example suite catches 3 and lets 5 through.
+  These are probes, not the duel.
 
-**Le lanceur de sessions** (`lanceur.py`, image `Dockerfile` épinglée) : une session `claude -p` isolée, traduite en événements du journal. Il lit le jeton de l'abonnement dans `~/.config/banc-006/token` (jamais dans le dépôt). Son test : `sh harness/test-technique.sh`, une session hors expérience, dans `journal/technique.jsonl`.
+**The session launcher** (`lanceur.py`, pinned `Dockerfile` image): one isolated `claude -p` session, translated into journal events. It
+reads the subscription token from `~/.config/banc-006/token` (never from the repository). Its test is `sh harness/test-technique.sh`,
+one session outside the experiment, in `journal/technique.jsonl`.
 
-**Pas encore fait :** les rôles de la campagne (bâtisseur, gardiens, saboteurs) et leurs prompts, les autres suites, la détection complète
-du §6, le pilote. Le bouton « Lancer la session suivante » de l'app attend cette commande (`Banc:Commande`).
+**The campaign** (`campagne.py`): the roles (builder, guardians, saboteurs), the suites and the full detection of §6.
+`analyse_campagne.py` is its only analysis script, and `tests/integration.py` replays the chain with the reference as the builder.
