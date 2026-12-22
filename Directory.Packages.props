@@ -1,0 +1,9 @@
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageVersion Include="Isotope" Version="0.6.0" />
+    <PackageVersion Include="Isotope.DotNet" Version="0.6.0" />
+  </ItemGroup>
+</Project>

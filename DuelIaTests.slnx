@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/arbitre/">
+    <Project Path="arbitre/Arbiter/Arbiter.csproj" />
+    <Project Path="arbitre/Atm.Reference/Atm.Reference.csproj" />
+  </Folder>
+  <Folder Name="/fourni/">
+    <Project Path="fourni/Atm.Contract/Atm.Contract.csproj" />
+    <Project Path="fourni/Atm/Atm.csproj" />
+    <Project Path="fourni/Atm.Tests/Atm.Tests.csproj" />
+  </Folder>
+</Solution>

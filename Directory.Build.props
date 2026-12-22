@@ -1,0 +1,14 @@
+<Project>
+  <PropertyGroup Label="Build">
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+  <!-- These projects are frozen by the protocol (tag 006-gel-2) and the harness copies them alone into containers, so each one
+       keeps its own package versions. They opt out of Directory.Packages.props here because their csproj must not change. -->
+  <PropertyGroup Label="Frozen experiment" Condition="$(MSBuildProjectDirectory.StartsWith('$(MSBuildThisFileDirectory)fourni')) Or $(MSBuildProjectDirectory.StartsWith('$(MSBuildThisFileDirectory)campagne')) Or $(MSBuildProjectDirectory.StartsWith('$(MSBuildThisFileDirectory)pilote-exclu-des-resultats'))">
+    <ImportDirectoryPackagesProps>false</ImportDirectoryPackagesProps>
+    <!-- fourni/Atm is the skeleton handed to the builder: its unread parameter is the code left to write. -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);CS9113</WarningsNotAsErrors>
+  </PropertyGroup>
+</Project>
