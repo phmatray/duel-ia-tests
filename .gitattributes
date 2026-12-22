@@ -1,0 +1,8 @@
+# Text files are stored and checked out with LF, whatever the contributor's Git settings.
+* text=auto eol=lf
+
+# The published experiment is evidence: its bytes are never normalised.
+campagne/** -text
+pilote-exclu-des-resultats/** -text
+
+*.png binary

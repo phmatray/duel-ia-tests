@@ -1,0 +1,5 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["local>phmatray/.github:renovate-ci"],
+  "ignorePaths": ["campagne/**", "pilote-exclu-des-resultats/**", "fourni/**", "arbitre/**", "harness/**"]
+}
