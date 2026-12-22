@@ -1,0 +1,30 @@
+name: release-please
+
+# On every push to dev, release-please keeps one release PR up to date; merging it tags vX.Y.Z and
+# creates the GitHub Release. Nothing is published to a registry.
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  # release-please finds a merged release PR by its `autorelease: pending` label, which it must be able to create.
+  issues: write
+
+# Never cancel a run mid-tag.
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: googleapis/release-please-action@v5
+        with:
+          target-branch: dev
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json

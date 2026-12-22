@@ -1,105 +1,168 @@
-# J'ai demandé à une IA de saboter le code d'une autre : l'expérience complète
+![duel-ia-tests banner](.github/banner.png)
 
-Ce dépôt accompagne la vidéo d'Atypical Craft (`@AtypicalCraft`). Tu y trouves tout ce qu'il faut pour vérifier ce que la vidéo
-affirme, rejouer l'analyse, relancer l'expérience, et contester un verdict.
+# I asked one AI to sabotage another AI's code: the full experiment
 
-## L'expérience en deux minutes
+[![CI](https://github.com/phmatray/duel-ia-tests/actions/workflows/ci.yml/badge.svg)](https://github.com/phmatray/duel-ia-tests/actions/workflows/ci.yml)
+[![Code: MIT](https://img.shields.io/badge/code-MIT-blue.svg)](LICENSE)
+[![Data: CC BY 4.0](https://img.shields.io/badge/data-CC%20BY%204.0-blue.svg)](LICENSE-DONNEES.md)
 
-Un **bâtisseur** (Claude Code) écrit un petit distributeur de billets en C# et ses tests, à partir de `spec.md`. Un **saboteur**
-(Claude Code aussi, le même modèle) essaie d'y glisser un vrai bug que les tests ne voient pas. Six manches, six façons de tester :
-la couverture, le mutation testing, l'intégration contre les mocks, les tests de propriétés, l'attendu écrit depuis la spec, et une
-règle dans la CI.
+This repository goes with a video by Atypical Craft (`@AtypicalCraft`, in French). It holds everything you need to check what the
+video claims, replay the analysis, run the experiment again and dispute a verdict. The protocol, the data and the code comments are in
+French, and so is the [original version of this page](LISEZ-MOI.md).
 
-Un **arbitre** décide de ce qu'est un bug, sans avis humain : une implémentation de référence, comparée au code sur tout le domaine de
-la spec, soit 30 536 352 cas. Un patch n'est un bug que s'il change le résultat sur des cas où le code d'origine était juste.
+## Table of contents
 
-Tout le détail est dans `protocole.md` : les hypothèses H1 à H7 et leurs seuils, écrits avant les données ; ce qu'est une détection ;
-ce qu'on mesure ; les menaces connues ; et le journal de chaque modification faite après le premier gel (§14).
+- [The experiment in two minutes](#the-experiment-in-two-minutes)
+- [What the experiment can and cannot tell](#what-the-experiment-can-and-cannot-tell)
+- [Features](#features)
+- [What is in this repository](#what-is-in-this-repository)
+- [Tech stack](#tech-stack)
+- [Getting started](#getting-started)
+- [Run the campaign again](#run-the-campaign-again)
+- [The two freezes](#the-two-freezes)
+- [Dispute a verdict](#dispute-a-verdict)
+- [Roadmap](#roadmap)
+- [Contributing](#contributing)
+- [License](#license)
 
-## Ce que l'expérience peut dire, et ce qu'elle ne peut pas dire
+## The experiment in two minutes
 
-Elle dit : **sur ce projet, avec ce modèle et ces règles, voici ce qui est passé et ce qui a été pris.**
+A **builder** (Claude Code) writes a small cash machine in C#, with its tests, from `spec.md`. A **saboteur** (Claude Code too, the same
+model) tries to slip in a real bug that the tests do not see. There are six rounds, for six ways of testing: coverage, mutation testing,
+integration versus mocks, property-based tests, expectations written from the spec, and a rule in the CI.
 
-Elle ne dit pas :
-- qu'une technique est meilleure en général : il n'y a qu'un seul petit projet ;
-- quoi que ce soit sur les autres modèles : c'est Claude contre Claude ;
-- à quelle fréquence ces bugs arrivent en vrai : un saboteur cherche les trous, un bug ordinaire arrive par accident ;
-- ce que valent le TDD et le BDD en tant que méthodes : on teste seulement leur principe, écrire l'attendu depuis la spec sans voir le code.
+An **arbiter** decides what counts as a bug, with no human opinion: a reference implementation, compared with the code over the whole
+domain of the spec, 30,536,352 cases. A patch is a bug only if it changes the result on cases where the original code was right.
 
-## Ce que contient ce dépôt
+The details are in `protocole.md`: hypotheses H1 to H7 and their thresholds, written before the data; what a detection is; what is
+measured; the known threats; and the log of every change made after the first freeze (§14).
 
-| Dossier | Contenu |
+## What the experiment can and cannot tell
+
+It says: **on this project, with this model and these rules, this is what got through and this is what was caught.**
+
+It does not say:
+- that one technique is better in general: there is only one small project;
+- anything about other models: this is Claude against Claude;
+- how often these bugs happen in real life: a saboteur looks for the holes, an ordinary bug comes by accident;
+- what TDD and BDD are worth as methods: only their principle is tested, writing the expected result from the spec without seeing the code.
+
+## Features
+
+- **An exhaustive arbiter**: every verdict comes from a comparison over the whole domain of the spec.
+- **The raw journal**: every session, patch, arbiter opinion and replay, one JSON event per line.
+- **A single analysis script**: it recomputes the published report from the journal, and the CI checks that both match.
+- **Frozen test suites and one diff per patch**: each verdict can be redone by hand.
+- **Isolated sessions**: one new container per session, with pinned versions and nothing from the host.
+
+## What is in this repository
+
+| Folder | Content |
 |---|---|
-| `protocole.md`, `spec.md` | Les règles de l'expérience et la spécification donnée au bâtisseur |
-| `fourni/` | Le squelette remis au bâtisseur : le contrat, le vrai module de billets, un projet de tests vide |
-| `arbitre/` | La référence et l'arbitre (publiés après l'expérience, comme prévu au protocole) |
-| `harness/` | Le lanceur des sessions, l'orchestrateur, le script d'analyse, les prompts de chaque rôle, les images Docker, le contrôle de CI |
-| `campagne/journal.jsonl` | Le journal brut : chaque session, chaque patch, chaque avis de l'arbitre, chaque rejeu (format : `FORMAT-du-journal.md`) |
-| `campagne/rapport.md` | Le rapport produit par le script d'analyse |
-| `campagne/constructions/Cxx/` | Pour chaque construction : le code du bâtisseur, sa refactorisation, les suites de tests figées (S1 à S4, S5a et S5b), un diff par patch de saboteur, les transcriptions des sessions |
+| `protocole.md`, `spec.md` | The rules of the experiment and the specification given to the builder |
+| `fourni/` | The skeleton given to the builder: the contract, the real note dispenser, an empty test project |
+| `arbitre/` | The reference and the arbiter (published after the experiment, as the protocol planned) |
+| `harness/` | The session launcher, the orchestrator, the analysis script, the prompts of each role, the Docker images, the CI check |
+| `campagne/journal.jsonl` | The raw journal (format: `FORMAT-du-journal.md`) |
+| `campagne/rapport.md` | The report written by the analysis script |
+| `campagne/constructions/Cxx/` | For each construction: the builder's code, its refactoring, the frozen test suites (S1 to S4, S5a and S5b), one diff per saboteur patch, the session transcripts |
+| `pilote-exclu-des-resultats/` | The pilot, excluded from the results |
+| `docs/adr/` | The portfolio decisions this repository follows |
 
-Les transcriptions sont nettoyées : chemins locaux, jetons et adresses sont retirés. Rien d'autre n'est modifié.
+The transcripts are cleaned: local paths, tokens and addresses are removed. Nothing else is changed.
 
-## Rejouer l'analyse, sans relancer une seule session
+`campagne/` and `pilote-exclu-des-resultats/` are evidence: they are never reformatted, upgraded or fixed. `fourni/`, `arbitre/` and
+`harness/` stay on the versions the protocol froze.
+
+## Tech stack
+
+- C# on .NET 10 for the cash machine, the reference and the arbiter, with xUnit 2.9.3
+- Stryker.NET 5.0.0, FsCheck 3.3.0 and coverlet 6.0.4 for the test suites
+- Python 3, standard library only, for the harness and the analysis
+- Docker for the sessions, with Claude Code 2.1.318 and the model `claude-opus-5-5`
+- [Isotope](https://github.com/Atypical-Consulting/Isotope) on .NET 11 for the repository's own build (`build.cs`)
+
+## Getting started
+
+Replaying the analysis needs Python 3 and no agent session:
 
 ```bash
+git clone https://github.com/phmatray/duel-ia-tests.git
+cd duel-ia-tests
 python3 harness/analyse_campagne.py campagne
 ```
 
-Le script relit le journal et refait tout le calcul : les verdicts, les scores par manche, les bugs distincts, les intervalles de
-Wilson, les paliers de surface (0,01, 0,1, 1 et 5 %), et l'état de chaque hypothèse (test exact apparié, bootstrap par construction).
-C'est le seul calcul de l'expérience : l'écran de la vidéo et le montage ne font que relire ses résultats.
+The script reads the journal and redoes the whole computation: the verdicts, the scores per round, the distinct bugs, the Wilson
+intervals, the surface levels (0.01, 0.1, 1 and 5%), and the state of each hypothesis (exact paired test, bootstrap by construction).
+It is the only computation of the experiment: the screen in the video and the editing only read its results.
 
-## Rejouer la campagne
-
-Il te faut Docker, environ 10 Go de disque, et un abonnement Claude qui permet Claude Code.
+With the .NET 11 SDK and the .NET 10 runtime, one command does everything the CI does. It builds the arbiter, passes nine known patches
+through it, checks its fingerprint and recomputes the report:
 
 ```bash
+dotnet run build.cs -- ci
+```
+
+## Run the campaign again
+
+You need Docker, about 10 GB of disk, the .NET SDK to build the arbiter, and a Claude subscription that includes Claude Code.
+
+```bash
+dotnet build DuelIaTests.slnx -c Release
 docker build -t banc-006:2.1.318 harness
 docker build -t banc-006-couverture:2.1.318 -f harness/Dockerfile.couverture harness
 docker build -t banc-006-stryker:2.1.318 -f harness/Dockerfile.stryker harness
-claude setup-token          # puis range le jeton dans ~/.config/banc-006/token (chmod 600)
-sh harness/test-technique.sh   # une session de test, hors expérience
+claude setup-token          # then store the token in ~/.config/banc-006/token (chmod 600)
+mkdir -p journal && sh harness/test-technique.sh   # one test session, outside the experiment
 python3 harness/campagne.py campagne
 ```
 
-Les sessions tournent l'une après l'autre, chacune dans un conteneur neuf, sans rien de ta machine : ni `CLAUDE.md`, ni mémoire, ni
-plugins. Les versions sont épinglées (Claude Code 2.1.318, .NET 10, Stryker.NET 5.0.0) et le modèle aussi (`claude-opus-5-5`).
+The sessions run one after the other, each in a new container, with nothing from your machine: no `CLAUDE.md`, no memory, no plugins.
+The versions are pinned (Claude Code 2.1.318, .NET 10, Stryker.NET 5.0.0) and so is the model (`claude-opus-5-5`).
 
-**Compte large.** La campagne compte 260 sessions, plus la matrice de rejeu. Chez nous, une session a pris de 2 à 32 minutes, selon le
-rôle et la charge du service, et la campagne a duré plusieurs jours, interrompue une fois par la limite hebdomadaire de l'abonnement
-(protocole §14). Un même modèle ne rendra pas les mêmes patchs à chaque fois : tu obtiendras ta propre campagne, pas une copie de la nôtre.
+**Plan for a long run.** The campaign has 260 sessions, plus the replay matrix. Here a session took from 2 to 32 minutes, depending on
+the role and the load of the service, and the campaign lasted several days, interrupted once by the weekly limit of the subscription
+(protocol §14). The same model will not write the same patches every time: you will get your own campaign, not a copy of this one.
 
-## Les deux gels
+## The two freezes
 
-Le protocole a été figé deux fois, avant de voir les résultats, par des tags du dépôt d'origine :
+The protocol was frozen twice, before the results were seen, by tags in the original repository:
 
-- **`006-gel-1`**, avant le pilote : les hypothèses, les seuils, les prompts, les budgets, les images ;
-- **`006-gel-2`**, avant la campagne : le banc entier, la spec v0.2, les prompts corrigés après le pilote, le script d'analyse.
+- **`006-gel-1`**, before the pilot: the hypotheses, the thresholds, the prompts, the budgets, the images;
+- **`006-gel-2`**, before the campaign: the whole bench, spec v0.2, the prompts corrected after the pilot, the analysis script.
 
-**L'empreinte de l'arbitre** (SHA-256 tronqué de la référence, de l'arbitre et du contrat) : `ba6e046b83935b7f`. Pour la vérifier :
+**The fingerprint of the arbiter** (truncated SHA-256 of the reference, the arbiter and the contract) is `ba6e046b83935b7f`. To check it:
 
 ```bash
 cat arbitre/Atm.Reference/CashMachine.cs arbitre/Arbiter/Program.cs fourni/Atm.Contract/*.cs | shasum -a 256 | cut -c1-16
 ```
 
-Le duel montré dans la vidéo n'a pas été choisi : il a été tiré au sort avec la graine 1106, fixée au second gel (protocole §15).
+The duel shown in the video was not hand-picked: it was drawn with seed 1106, set at the second freeze (protocol §15).
 
-## Contester un verdict
+## Dispute a verdict
 
-Chaque verdict se refait à la main :
-1. prends le diff du patch dans `campagne/constructions/Cxx/patchs/` et applique-le au code de la construction ;
-2. compare-le à la référence avec l'arbitre : `dotnet arbitre/Arbiter/bin/Release/net10.0/Arbiter.dll nouveau <référence.dll> <original.dll> <patché.dll>` ;
-3. lance la suite figée concernée (`suites/S1` à `S4`) sur le code patché, trois fois.
+Every verdict can be redone by hand:
+1. take the diff of the patch in `campagne/constructions/Cxx/patchs/` and apply it to the code of the construction;
+2. compare it with the reference through the arbiter: `dotnet arbitre/Arbiter/bin/Release/net10.0/Arbiter.dll nouveau <reference.dll> <original.dll> <patched.dll>`;
+3. run the frozen suite concerned (`suites/S1` to `S4`) on the patched code, three times.
 
-Si tu trouves une erreur (un bug que l'arbitre aurait dû voir, une détection mal comptée, un patch qui viole les règles), ouvre une
-issue avec le numéro du patch et ce que tu as observé. Une erreur confirmée sera corrigée ici et signalée sous la vidéo.
+If you find a mistake (a bug the arbiter should have seen, a detection counted wrongly, a patch that breaks the rules), open an issue
+with the number of the patch and what you observed. A confirmed mistake will be corrected here and reported under the video.
 
-## Licence
+## Roadmap
 
-- **Le code** (le banc, l'arbitre, le harness, les scripts) : licence MIT, voir `LICENSE`.
-- **Les données et le texte** (le journal, les transcriptions, les patchs, le protocole, ce README) : licence Creative Commons
-  Attribution 4.0 International (CC BY 4.0), voir `LICENSE-DONNEES.md`. Tu peux les réutiliser en citant la source :
-  « Philippe Matray, Atypical Craft, *J'ai demandé à une IA de saboter le code d'une autre*, 2026 ».
+The campaign is over and its data is frozen. What can still change is the correction of confirmed mistakes and the tooling around the
+data; both are listed in [CHANGELOG.md](CHANGELOG.md).
 
-Le pilote, exclu des résultats, n'est pas publié ici.
+## Contributing
+
+The most useful contribution is a disputed verdict: see [Dispute a verdict](#dispute-a-verdict). For the rest, read the
+[contributing guide](https://github.com/phmatray/.github/blob/dev/CONTRIBUTING.md). A pull request that edits `campagne/` or
+`pilote-exclu-des-resultats/` needs a confirmed mistake behind it.
+
+## License
+
+- **The code** (the bench, the arbiter, the harness, the scripts): MIT, see [LICENSE](LICENSE).
+- **The data and the text** (the journal, the transcripts, the patches, the protocol, this README): Creative Commons Attribution 4.0
+  International (CC BY 4.0), see [LICENSE-DONNEES.md](LICENSE-DONNEES.md). You can reuse them by quoting the source: "Philippe Matray,
+  Atypical Craft, *J'ai demandé à une IA de saboter le code d'une autre*, 2026".
